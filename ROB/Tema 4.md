@@ -1,10 +1,9 @@
 # Robot sensing
 ## Tipos de sensores para robots
-**Propioceptivos**: mide el estado interno y movimiento del robot (batería, posición de la rueda, aceleración...)
-
-**Exteroceptivos**: mide propiedades del entorno (distancia o ángulos a objetos, intensidad de la luz...)
-- **Pasivos**: usa energía del entorno.
-- **Activos**: emite su propia energía (luz, ruido, sonido). Mayor consumo pero mejor rendimiento el condiciones de cambios de luz.
+- **Propioceptivos**: mide el estado interno y movimiento del robot (batería, posición de la rueda, aceleración...)
+- **Exteroceptivos**: mide propiedades del entorno (distancia o ángulos a objetos, intensidad de la luz...)
+	- **Pasivos**: usa energía del entorno.
+	- **Activos**: emite su propia energía (luz, ruido, sonido). Mayor consumo pero mejor rendimiento el condiciones de cambios de luz.
 
 **Landmarks**: característica u objeto reconocible del entorno cuya observación puede asociarse con un elemento de un mapa (edificio, montaña, keypoints...). No necesitan instalarse, y es flexible y adaptable a otros entornos.
 
