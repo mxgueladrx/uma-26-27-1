@@ -28,7 +28,7 @@ Se define el método $puede\_alcanzar(c_1, c_2, t)$:
 ## PSPACE-completitud
 Un problema $L$ es PSPACE-completo para $\le_p$ si:
 - $L\in PSPACE$
-- $\forall L' \in PSPACE, L' \le L$
+- $\forall L' \in PSPACE, L' \le_p L$
 
 Para definir problemas completos en cualquier clase, el modelo de reducción debe ser estrictamente más limitado que el modelo de la propia clase. Si la reducción pudiera usar espacio polinómico, la propia reducción resolvería los problemas difíciles en lugar de reducirlos.
 

@@ -1,6 +1,6 @@
 # Complejidad espacio - L y NL
 ## Introducción
-**Máquina de Turing Offline**: se usa para definir complejidades sublineales en espacio (como el espacio logarítmico), la cual dispone de una cinta de entrada de solo lectura (cuyo tamaño no computa dentro del límite de espacio) y una o más cintas de trabajo de lectura/escritura.
+**Máquina de Turing Offline**: se usa para definir complejidades sublineales en espacio (como el espacio logarítmico),. Dispone de una cinta de entrada de solo lectura (no cuenta como espacio usado) y una o más cintas de trabajo de lectura/escritura.
 
 ## L y NL
 - $L = SPACE(\log n)$**:** Espacio logarítmico determinista.
@@ -18,7 +18,7 @@ $PATH \in NL$: dado un grafo dirigido $G$ y nodos $s$ y $t$:
 El nodo $c$ requiere $O(\log |V|)$ bits, y $|V|$ requiere $O(\log |V|)$.
 
 ## NL-completitud
-$\le_p$ no sirve para clasificar problemas dentro de $NL$ porque podría resolver problemas más difíciles que los de la propia clase $NL$, haciendo que todos los problemas no triviales de $NL$ fuesen reducibles entre sí.
+No se usan $\le_p$ porque todos los problemas en NL ya están en P, haciendo que todos los problemas no triviales de $NL$ fuesen reducibles entre sí.
 
 **Transductor en espacio logarítmico**: mTD offline con una cinta de entrada (lectura), cinta de trabajo de $O(\log n)$ celdas y una cinta de salida (escritura). Se consigue $n$ configuraciones (pasos).
 
