@@ -5,7 +5,7 @@ Problemas con solución pero muy costosos que son inútiles en la práctica. Her
 - **Teorema de jerarquía en tiempo**: disponer de más tiempo permite resolver problemas más complejos. Es la base para demostrar que $P \subsetneq EXP$.
 
 ## Teorema de jerarquía de espacio
-Una función $s: \mathbb{N} \to \mathbb{N}$ es espacio construible si la función que transforma una cadena de entrada de tamaño $n$ en la representación binaria de $s(n)$ es computable por una mTD que opera en espacio $O(s(n))$. 
+Una función $s: \mathbb{N} \to \mathbb{N}$ es espacio construible si una mTD es capaz de recibir una entrada de tamaño $n$ y calcular el valor de $s(n)$ en binario usando máximo espacio $O(s(n))$.
 
 $s(n)$ debe ser al menos $\log n$ (en la mT offline, guardar el puntero de la cabeza lectora en binario requiere $\log_2 n$ celdas en la cinta de trabajo). La máquina se acota calculando la memoria que va a usar (ese cálculo no puede consumir más memoria que el propio espacio acotado).
 
@@ -17,20 +17,21 @@ Si llamamos $h(n)$ al espacio de decisión de $A$:
 - $h(n) \in O(g(n))$ implica que, si existe $\lim_{n\to\infty} \frac{h(n)}{g(n)}$, no es $\infty$. 
 - $h(n) \notin o(g(n))$ implica que, si existe $\lim_{n\to\infty} \frac{h(n)}{g(n)}$, no es 0.
 
-Se define $A$ como el lenguaje aceptado por una mT simuladora $M_S$ que aplica diagonalización en 4 pasos:
-- **Construir un universo**: $M_{S}$ interpreta la cadena de entrada $w$ como la codificación válida de una máquina de Turing determinista $M_{i}$.
-- **Definir un lenguaje sobre la diagonal (autorreferencia negativa)**: al recibir la codificación $\langle M_i \rangle$, la simuladora $M_{S}$ fija un límite de memoria de $O(g(n))$ y ejecuta $M_i(\langle M_i \rangle)$.
-	- Si $M_{i}$ termina dentro del límite de espacio: $M_{S}$ invierte el resultado (acepta si $M_{i}$ rechaza, y rechaza si $M_{i}$ acepta).
-	- Si $M_{i}$ excede el espacio permitido: $M_{S}$ rechaza.
-- **Identificar que el supuesto a rechazar está en el universo (es legal)**: se supone que existe una mTD $M^*$ que decide $A$ en espacio $f(n) \in o(g(n))$. Como $f(n)$ crece más lento que $g(n)$, el espacio que necesita $M^{*}$ cabrá sin problemas dentro del presupuesto $g(n)$ de $M_{S}$.
-- **Contradicción**: por definición del paso 2, $M_S(\langle M^* \rangle)$ hará lo opuesto a $M^*(\langle M^* \rangle)$. Como $M^{*}$ supuestamente decide el lenguaje $A$ (que es exactamente lo que acepta $M_{S}$), ambas máquinas deberían dar el mismo resultado. Al obtener que $M^{*}$ acepta si y solo si rechaza, llegamos a una contradicción. Por tanto, dicha máquina $M^{*}$ no puede existir.
+Se define $A$ como el lenguaje aceptado por una mT simuladora $M_S$ diseñada para: 
+- Imponer un presupuesto de espacio $O(g(n))$.
+- Simular a la máquina codificada en la entrada sobre su propia codificación
+- Hacer lo contrario de lo que haga esa máquina cuando logre terminar dentro del límite. La prueba aplica la diagonalización en cuatro pasos:
+	1. Construir un universo (lista de posibilidades).
+	2. Definir un lenguaje sobre la diagonal aplicando una autorreferencia negativa.
+	3. Identificar que el supuesto a rechazar está en el universo y es legal.
+	4. Detectar el punto crítico que lleva a contradicción. ($g(n)$ es espacio construible para que $M_S$ pueda calcular y marcar un bloque de $g(n)$ celdas en su cinta sin salirse de $O(g(n))$).
 
 ![[Pasted image 20261209173950.png]]
 
 ![[Pasted image 20261209174026.png]]
 
 ## Teorema de jerarquía de tiempo
-Una función $t: \mathbb{N} \to \mathbb{N}$ es tiempo construible si la función que transforma una cadena de entrada de tamaño $n$ en la representación binaria de $t(n)$ es computable por una mTD que opera en tiempo $O(t(n))$.
+Una función $t: \mathbb{N} \to \mathbb{N}$ es tiempo construible si una mTD es capaz de recibir una entrada de tamaño $n$ y calcular el valor de $t(n)$ en binario usando máximo tiempo $O(t(n))$.
 
 $t(n)$ debe ser al menos $n \log n$ (leer la entrada de tamaño $n$, y el factor $\log n$ responde al sobrecoste de gestionar índices y simular cintas en el modelo de mTD). La máquina se acota calculando el tiempo que va a usar (ese cálculo no puede consumir más tiempo que el propio tiempo acotado).
 
