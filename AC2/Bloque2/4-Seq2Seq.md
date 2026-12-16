@@ -1,69 +1,64 @@
-# Seq2Seq
-**Embedding**: es una representación vectorial densa de una palabra aprendida a partir de datos, donde palabras con significados similares tienden a tener representaciones vectoriales similares y se sitúan cerca en el espacio vectorial.
+# 4. Embeddings y Arquitectura Seq2Seq con Atención
+
+## Parte I: Embeddings y GloVe
+
+### Embeddings
+* **Concepto y motivación**: a diferencia de *one-hot encoding* y TF-IDF (que no capturan significado), un *embedding* es una **representación vectorial densa** aprendida de los datos donde palabras con significados similares quedan próximas en el espacio vectorial.
+* **Word2Vec y GloVe**: aprenden *embeddings* a partir de grandes corpus explotando patrones de coocurrencia de palabras. Palabras semánticamente relacionadas terminan con vectores próximos porque aparecen en contextos similares y comparten patrones de coocurrencia semejantes.
+
+### GloVe (*Global Vectors for Word Representation*)
+* **Funcionamiento**: modelo **no supervisado** basado en conteos que analiza **estadísticas globales** de todo el corpus, partiendo de la idea de que las **razones de las probabilidades de coocurrencia** capturan información semántica.
+* **Matriz de coocurrencia**: matriz grande y dispersa (vocabulario × vocabulario) que registra cuántas veces aparece cada palabra en el contexto de otra dentro de una **ventana de contexto**.
+	- *Efecto del tamaño de ventana*: **aumentar la ventana** incorpora relaciones entre palabras más alejadas, favoreciendo asociaciones semánticas más globales.
+* **Vectores y sesgos**: cada palabra tiene inicialmente un *word vector* y un *context vector* cuyo producto escalar aproxima el logaritmo de los conteos de coocurrencia. Los sesgos (*biases*) se descartan tras entrenar y el *embedding* final combina ambos vectores.
+* **Función de ponderación**: reduce el peso de las coocurrencias muy frecuentes (saturándose en un límite para que no dominen) y evita que las extremadamente raras dominen el entrenamiento.
+
+### Medidas de similitud
+* **Cosine Similarity**: mide el **ángulo** (dirección) entre dos vectores, ignorando su magnitud.
+	- Ventajas*: estándar para similitud semántica de palabras/oraciones; ideal para comparar *embeddings* de distinta longitud en espacios de alta dimensión.
+	- *Limitaciones*: ignora diferencias de magnitud útiles y puede fallar con vectores cercanos a cero.
+* **Dot Product**: mide alineación **incluyendo la magnitud** (vectores largos y alineados dan valores mayores).
+	- *Ventajas*: rápido y simple; útil dentro de modelos neuronales (ej. atención) o cuando la magnitud importa.
+	- *Limitaciones*: no es invariante a la escala (vectores grandes parecen artificialmente más similares), por lo que no es ideal para similitud semántica sin normalización.
 
 ---
 
-**GloVe**: algoritmo de aprendizaje no supervisado basado en conteos donde las razones de las probabilidades de co-ocurrencia contienen información semántica valiosa, capturada analizando estadísticas globales sobre todo un corpus.
+## Parte II: Arquitectura Seq2Seq con Atención
 
-**Matriz de co-ocurrencia**: para un vocabulario de tamaño $V$, construye una matriz $X \in \mathbb{R}^{V \times V}$, donde cada entrada $X_{ij}$ registra cuántas veces aparece la palabra $j$ en el contexto de la palabra $i$ dentro de una ventana de contexto predefinida.
+### Arquitectura Seq2Seq básica y *Bottleneck*
+* **Estructura *Encoder–Decoder***: mapea secuencias de entrada y salida de **longitudes diferentes y variables**.
+	- **Encoder**: procesa toda la secuencia de entrada y la comprime en un **único vector de tamaño fijo**.
+	- **Decoder**: toma ese vector y genera la salida token a token hasta emitir el token de fin de secuencia.
+	- **Celdas recurrentes**: puede usar Vanilla RNN, **GRU** (más simple, un único estado oculto) o **LSTM** (usa su *hidden state* para calcular la atención).
+* **Tokens especiales**:
+	- **`<EOS>`**: marca el fin de la entrada en el *encoder* (y el fin de generación en el *decoder*).
+	- **`<BOS>` / `<START>`**: primer token de entrada al *decoder* para iniciar la generación.
+	* **`<PAD>`**: rellena secuencias cortas en un *batch* para igualar longitudes.
+	* **`<UNK>`**: representa palabras fuera del vocabulario.
+* **Problema del cuello de botella (*Bottleneck*)**: comprimir toda la entrada en un único vector fijo hace que, en oraciones largas o complejas, se pierdan detalles relevantes y se degrade la salida.
 
-Cada palabra $i$ se representa por un word vector ($w_i$) y un context vector ($\tilde{w}_i$). GloVe aprende vectores cuyo producto escalar aproxima el logaritmo de los conteos ($w_i^T \tilde{w}_j + b_i + \tilde{b}_j \approx \log X_{ij}$) minimizando la función de pérdida $J$: $$J = \sum_{i,j=1}^V f(X_{ij})(w_i^T \tilde{w}_j + b_i + \tilde{b}_j - \log(X_{ij}))^2$$
-**Función de peso** $f(x)$: reduce el peso de las palabras muy frecuentes: $$f(x) = \begin{cases} (\frac{x}{x_{\max}})^\alpha, & x < x_{\max} \\ 1, & x \ge x_{\max} \end{cases}$$
-El vector final es $final\_embedding(i)=w_i + \tilde{w}_i$.
+### Mecanismo de Atención
+* **Qué resuelve**: permite al *decoder* mirar directamente todos los estados ocultos del *encoder* en cada paso en lugar de depender de un solo vector resumen.
+	-  **Ventajas**: soluciona el *bottleneck*, mantiene el rendimiento en oraciones más largas que las vistas en entrenamiento, mitiga el *vanishing gradient* (crea atajos hacia estados lejanos) y aporta **interpretabilidad** (el alineamiento entre palabras de entrada y salida se aprende solo).
+* **Flujo paso a paso (Atención de Bahdanau)**:
+	  1. Compara el estado oculto actual del *decoder* con todos los estados ocultos del *encoder* para obtener **puntuaciones de alineamiento** (dimensionadas según el hiperparámetro **dimensión de atención $A$**).
+	  2. Aplica **softmax** para obtener los **pesos de atención** (suman 1).
+	  3. Calcula el **vector de contexto** como la **suma ponderada** de los estados ocultos del *encoder*. **Su dimensión es $H$** (la misma que la de los estados del *encoder*).
+	  4. Concatena el vector de contexto con la entrada del *decoder* para actualizar su estado oculto y generar la predicción mediante softmax.
 
----
+### Bahdanau vs. Luong
+| Característica | Bahdanau (Aditiva) | Luong (Multiplicativa / *Dot-product*) |
+| :--- | :--- | :--- |
+| **Cálculo de puntuación** | Combina estados mediante suma y función $\tanh$ | Producto escalar (*dot-product*) o con matriz aprendida |
+| **Eficiencia y rendimiento** | Más lenta | **Más rápida** (multiplicación matricial) y suele mejorar el BLEU |
+| **Parámetros** | Siempre tiene matrices y vector aprendibles | La variante *dot-product* básica no tiene parámetros extra (exige misma dimensión en *encoder* y *decoder*); la multiplicativa aprende una matriz |
 
-**Medidas de similitud**: 
-- **Cosine Similarity**: mide el ángulo entre dos vectores (similitud de dirección independientemente de su magnitud). $$cosine(u, v) = \frac{u · v}{\|u\|·\|v\|}$$
-- **Dot product**: mide cuánto apuntan dos vectores en la misma dirección, incluyendo la magnitud. $$u · v = \sum_{i=1}^n u_i v_i$$
----
-
-**BLEU (Bilingual Evaluation Understudy)**: métrica que evalúa la calidad de texto generado comparando la salida del modelo con una o más traducciones de referencia humanas. Mide:
-- **Precisión de n-gramas**: cuantas palabras o secuencias de palabras de la salida aparecen en la referencia.
-- **Penalización por longitud**: evita que el modelo haga trampa generando oraciones muy cortas.
-
----
-
-**Vector de contexto**: snapshot de las palabras fuente y su contexto más relevante para la palabra que se está traduciendo en ese instante.
-
-**Atención de Bahdanau**: en cada paso del decoder, compara el estado oculta actual del decoder con todos los del encoder para producir attention weights, construye un context vector como suma ponderada de los estados del encoder y lo introduce al decoder con sus entradas habituales.
-
-Para cada paso de tiempo $t$ del decoder:
-- **Allignment scores**: usa el estado oculto del decoder para calcular los scores de alineamiento $e_{t,k}$ con cada estado oculto del encoder $h_k$: $$e_{t,k} = a(s_{t-1}, h_k) = v_a^\top \tanh(W_s s_{t-1} + W_h h_k)$$
-- **Attention weights**: softmax a los scores: $$\alpha_{t,k} = \frac{\exp(e_{t,k})}{\sum_{i=1}^m \exp(e_{t,i})}, \quad k = 1, \dots, m$$
-- **Context vector**: suma ponderada de los estados del encoder: $$c_t = \sum_{k=1}^m \alpha_{t,k} h_k$$
-- **Actualización y emisión**: combina $c_t$ con las entradas del decoder y el estado oculto previo para producir el nuevo estado oculto $s_t$ y la palabra de salida $\hat{y}_t$.
-
----
-
-**Seq2Seq**: mapea una secuencia de entrada a una de salida con longitudes diferentes y variables mediante:
-- **Encoder**: procesa la secuencia de entrada y lo comprime en un vector de tamaño fijo.
-- **Decoder**: toma ese vector y genera la secuencia de salida hasta producir un token de fin de secuencia.
-
-Sin atención hay un cuello de botella ya que grandes entradas no se puede retener tantos detalles a un vector fijo.
-
-**RNN para Seq2Seq**: se puede usar cualquier modelo con estado interno (RNN, GRU o LSTM). GRU es más simple (tiene un único estado oculto). En LSTM, se usa la celda de estado oculto para calcular la atención.
-
-**Tokens Especiales**:
-- **EOS (End of Sequence)**: se introduce al final de la secuencia fuente en el encoder para señalar el fin de la secuencia fuente y finalizar sus estados ocultos.
-- **BOS (Beginning of Sequence)**: el decoder recibe este token como primer input para generar la secuencia objetivo.
-- **PAD (Padding)**: rellena secuencias en un batch para que todas tengan la misma longitud.
-- **UNK (Unknown token)**: representa palabras o tokens que no están en el vocabulario del modelo.
-
----
-
-**Teacher forcing**: usa el token target real como entrada al decoder en cada paso durante el entrenamiento (en lugar de la predicción anterior). El modelo aprende secuencias más largas y evita la acumulación de errores. No se recupera de los errores crea una brecha entre train/test. Se usa gradualmente (90% al principio y 10% al final) y que corrija sus errores.
-
----
-
-**Loss y retropropagación**: se calcula la loss comparando los tokens predichos con la secuencia target y el error se retropropaga para actualizar los parámetros entrenables: pesos y sesgos de la GRU, parámetros de alineamiento de Bahdanau, capa de proyección de salida y token embeddings.
-
-![[Pasted image 20261209212209.png]]
-
----
-
-**Atención de Luong (Multiplicative Attention)**: mecanismo más simple y rápido que Bahdanau que mejora típicamente los scores BLEU sobre Bahdanau en benchmarks:
-- **Basic dot-product attention**: $e_i = s^T h_i \in \mathbb{R}$.
-- **Multiplicative attention**: $e_i = s^T W h_i \in \mathbb{R}$ ($W$ se aprende).
-
-![[Pasted image 20261209212542.png]]
+### Entrenamiento, Parámetros y Evaluación
+* **Teacher Forcing**: durante el entrenamiento, alimenta al *decoder* con el **token objetivo real** en lugar de su propia predicción anterior.
+	-  *Ventajas*: acelera el entrenamiento, estabiliza gradientes, ayuda en secuencias largas y evita acumulación de errores al entrenar.
+	* *Desventajas*: el modelo no aprende a recuperarse de sus propios errores y crea una brecha entre entrenamiento e inferencia.
+	* *Solución*: reducir gradualmente la probabilidad de *teacher forcing* durante el entrenamiento.
+* **Parámetros y longitud de secuencia ($T$)**: la **capa de salida** concentra la gran mayoría de los parámetros del modelo (seguida de *decoder*, *encoder* y atención). Variar la longitud de secuencia $T$ **no cambia el número de parámetros**, pero sí aumenta el tiempo de ejecución y el consumo de memoria.
+* **Métrica BLEU**: evalúa la calidad de traducción comparando la salida del modelo con **referencias humanas** mediante dos componentes:
+	  1. **Precisión de n-gramas** (solapamiento de 1 a 4 palabras consecutivas).
+	  2. **Penalización por longitud (*length penalty*)** para evitar que el modelo haga trampa generando frases muy cortas.

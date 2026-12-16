@@ -52,6 +52,6 @@ Un problema (o lenguaje) $L \subseteq \Sigma^*$ es formalmente intratable si: $L
 
 **Intratabilidad condicional**: problemas sin algoritmo polinómico conocido, pero para los que tampoco se ha demostrado formalmente que no exista.
 - **Intratabilidad condicional estándar (asume** $P \neq NP$**)**: aprovecha la computación no determinista. Por ejemplo $SAT \in NP\text{-}completo$.
-- **Intratabilidad condicional fuerte (asume** $P \neq \text{PSPACE}$**)**: aprovecha el espacio polinómico reutilizando la memoria un número ilimitado de veces. Por ejemplo $GENERALIZED\text{-}GEOGRAPHY \in PSPACE\text{-}completo$.
+- **Intratabilidad condicional fuerte (asume** $P \neq PSPACE$**)**: aprovecha el espacio polinómico reutilizando la memoria un número ilimitado de veces. Por ejemplo $GENERALIZED\text{-}GEOGRAPHY \in PSPACE\text{-}completo$.
 
 **Intratabilidad por tamaño de salida**: problemas cuya salida tiene tamaño superpolinómico o exponencial, por lo que ningún algoritmo puede escribirla completa en tiempo polinómico. Por ejemplo generar las permutaciones de $n$ elementos.

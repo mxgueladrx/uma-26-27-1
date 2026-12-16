@@ -1,48 +1,41 @@
-# Secuencias
-Para convertir texto a vectores de entrada:
-- Cargar el texto en memoria como strings.
-- Dividir las cadenas en tokens (palabras o caracteres).
-- Construir un diccionario para asociar cada elemento del vocabulario con un índice numérico.
-- Convertir el texto en secuencias de índices numéricos.
+# 1. Conversión de Texto en Datos de Secuencia
 
-**Tokenización**: los tokens son unidades atómicas indivisibles del texto (caracteres, palabras o subpalabras).
+## Pipeline de preprocesamiento
+1. Cargar el texto en memoria como cadenas (*strings*).
+2. Dividir el texto en **tokens**.
+3. Construir un **vocabulario** que asocie cada token único a un índice numérico.
+4. Convertir el texto en secuencias de índices numéricos.
 
-**Corpus**: colección de textos sobre los cuales se usan para entrenar.
+## Tokenización
+* **Token**: unidad básica e indivisible de texto cuya granularidad depende del método de tokenización elegido (caracteres, palabras o subpalabras).
+* **Basada en palabras (*Word-Based*)**:
+	* *Ventajas*: secuencias cortas y conserva el significado semántico.
+	* *Limitaciones*: vocabulario muy grande y problema grave con palabras fuera de vocabulario (**OOV**).
+* **Basada en caracteres (*Character-Based*)**:
+	- *Ventajas*: vocabulario muy pequeño y **sin problemas de OOV** (cualquier palabra se descompone en caracteres conocidos).
+	-  *Limitaciones*: secuencias muy largas (mayor coste computacional) y cada carácter aporta poco significado.
+* **Basada en subpalabras (*Subword-Based*, ej. BPE)**:
+	* *Ventajas*: **equilibrio** entre tamaño de vocabulario y longitud de secuencia; maneja bien palabras OOV descomponiéndolas en subpalabras conocidas y conserva información morfológica.
+	  - *Funcionamiento de BPE*: parte de caracteres individuales y fusiona iterativamente los pares adyacentes más frecuentes hasta alcanzar el tamaño de vocabulario deseado.
 
-**Vocabulario**: objeto que asocia cada valor de token con un índice numérico único. Se determina el conjunto de tokens únicos en el corpus de entrenamiento y se asigna un índice numérico a cada uno. El token `<unk>` se usa para tokens no vistos anteriormente.
+## Corpus, Vocabulario y Estadísticas del Lenguaje
+* **Corpus**: colección de textos sobre los que se entrena el modelo.
+* **Vocabulario**: diccionario que asigna un índice único a cada token del corpus. Los tokens desconocidos (OOV) se sustituyen por el token especial **`<unk>`**.
+* **Ley de Zipf**: la frecuencia de las palabras sigue una línea recta en escala log-log (salvo las primeras palabras más frecuentes), es decir, pocas palabras aparecen muchísimo y la mayoría muy poco.
+* **N-gramas**: combinaciones de tokens consecutivos (**unigramas** = 1, **bigramas** = 2, **trigramas** = 3); sus frecuencias también siguen la Ley de Zipf.
 
----
+## Evolución de las Representaciones de Texto
+* **One-Hot Encoding**: vector de longitud igual al vocabulario con un `1` en el índice del token y `0` en el resto. Solo identifica el token, **no captura semántica**.
+* **Bag-of-Words (BoW)**: vector que cuenta cuántas veces aparece cada token. **Descarta completamente el orden** de las palabras, por lo que **no se usa como entrada directa en RNNs**.
+* **TF-IDF**: resalta las palabras más **representativas y discriminativas** de un documento dentro de una colección (penaliza términos muy frecuentes en todos los documentos). Es rápido y no requiere datos etiquetados, pero **carece de comprensión semántica**.
+* **Embeddings**: mapean tokens a un espacio vectorial denso donde palabras con significado similar aparecen próximas.
+	-  *Estáticos* (Word2Vec, GloVe): un único vector fijo por palabra.
+	* *Contextuales* (BERT, GPT): el vector cambia según el contexto de la frase.
 
-**Ley de Zipf**: establece que la frecuencia $n_i$ de la $i$-ésima palabra más frecuente sigue una línea recta en escala $\log$-$\log$. $$n_i \propto \frac{1}{i^\alpha} \\\\ \log n_i = -\alpha \log i + c$$![[Pasted image 20261208184204.png]]
-
-**N-gramas**: combinación de tokens sucesivos. Las frecuencias de bigramas y trigramas se comportan de la misma manera (siguel la ley de Zipf) que las de unigramas.
-- **Unigramas**: palabras individuales.
-- **Bigramas**: dos palabras consecutivas.
-- **Trigramas**: tres palabras consecutivas.
-
-![[Pasted image 20261208184412.png]]
-
----
-
-**Perplejidad**: métrica para evaluar/comparar LLMs. Mide la incertidumbre sel modelo respecto a las posibles elecciones para predecir el siguiente token en una frase. Equivale al número de opciones que tiene el modelo para la siguiente palabra.
-
-Rango de 1 (mejor caso, estima el token objetivo con probabilidad 1) al número de tokens únicos en el vocabulario (ej. si la perplejidad es 10, cada token tiene una probabilidad de 1/10). 
-
-Probabilidad de una frase: $$P(W) = P(w_1, w_2,\dots,w_n)=\prod_{t=1}^nP(w_t\mid w_{t-1},\dots,w_1)$$
-Probabilidad normalizada:  $$ P_{\text{norm}}(W)=P(W)^{1/n}$$
-Perplejidad: $$PP(W) = \frac{1}{P_{\text{norm}}(W)} = \sqrt[n]{\frac{1}{P(w_1, w_2, \dots, w_n)}}$$
-
----
-
-**Representación de texto**: 
-
-![[Pasted image 20261208185948.png]]
-
-**One-Hot encoding**: cada token se representa mediante un vector cuya longitud es igual al tamaño del vocabulario, donde todas las entradas son 0 excepto la posición correspondiente al índice del token, que vale 1.
-
-**Bag of Words**: vector de longitud igual al tamaño del vocabulario que cuenta cuántas veces aparece cada token en el texto. No se usa en RNNs ya que descarta el orden de los elementos.
-
-**TF-IDF (Term Frequency - Inverse Document Frequency)**: resalta las palabras más representativas y discriminativas del contenido de un documento (mayor TF-IDF). Es simple, rápido, eficiente y no requiere entrenamiento con datos etiquetados. Tiene una falta de comprensión semántica.
-$$\text{TF}(t, d) = \frac{\text{Número de veces que el término } t \text{ aparece en el documento } d}{\text{Número total de palabras en el documento } d} \\\\ \text{IDF}(t, D) = \log\left(\frac{\text{Número total de documentos en } D}{\text{Número de documentos que contienen } t}\right) \\\\ \text{TF-IDF}(t, d, D) = \text{TF}(t, d) \times \text{IDF}(t, D)$$
-
-**Embeddings**: mapeo de datos a un espacio vectorial para capturar semántica y relaciones. Los elementos con significados similares tienden a estar más cerca en el espacio vectorial, y permite capturar direcciones semánticas mediante aritmética vectorial (ej. king - man + woman $\approx$ queen).
+## Evaluación: Perplejidad (*Perplexity*)
+* **Qué mide**: la **incertidumbre** o "sorpresa" del modelo al predecir el siguiente token; intuitivamente equivale al número efectivo de opciones igualmente probables entre las que duda.
+* **Interpretación**: **menor perplejidad es mejor** (indica mayor confianza en la predicción).
+* **Valores límite**:
+	- **Mínimo = 1**: certeza total (el modelo predice el token correcto con probabilidad 1).
+	* **Máximo (*baseline* aleatorio) = tamaño del vocabulario**: cuando el modelo asigna la misma probabilidad uniforme a todos los tokens.
+* **Limitación moderna**: en LLMs actuales, una baja perplejidad es necesaria pero insuficiente por sí sola (se complementa con pruebas de razonamiento, código o factualidad).

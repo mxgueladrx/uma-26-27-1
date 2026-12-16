@@ -1,35 +1,38 @@
-# LSTM
-Introduce la celda de memoria (memory cell) que reemplaza a los nodos tradicionales en la capa oculta de la red. La información fluye a través de dos estados:
-- **Cell State** ($C_t$): representa la memoria a largo plazo. Se actualiza mediante operaciones elemento a elemento evitando el desvanecimiento del gradiente y permitiendo la retención de memoria a largo plazo.
-- **Hidden State** ($H_t$ o $h_t$): representa la memoria a corto plazo, conteniendo información sobre la secuencia procesada hasta ese instante.
+# 3. Long Short-Term Memory (LSTM) y GRU
 
-La entrada $X_t$ y el estado anterior $H_{t-1}$ interactúan con el cell state a través de tres puertas y un nodo de entrada/celda candidata.
+## Motivación frente a Vanilla RNN
+* Las RNN tradicionales dejan de aprender en secuencias largas porque las señales de error decaen exponencialmente durante la retropropagación (*vanishing gradient*).
+* **LSTM** sustituye los nodos ocultos tradicionales por una **celda de memoria** (*memory cell*) que regula el flujo de información mediante compuertas.
 
-**Forget Gate** ($F_t$): determina que información del cell state anterior $C_{t-1}$ debe guardarse y cuál descartarse (filtro sobre la memoria a largo plazo). Toma $X_t$ y $H_{t-1}$ y los pasa por una sigmoide $\sigma$, produciendo un vector $F_t$ con valores 0 (descartar) y 1 (guardar): $$F_t=\sigma(X_tW_{xf}+H_{t-1}W_{hf}+bf)$$
-**Input Gate** ($I_t$) **y Candidate Cell State** ($\tilde{C}_t$): decide que nueva información debe añadirse al cell state y almacenarse en la celda de memoria.
-- **Decisión de actualización** ($I_t$): una sigmoide determina que partes del vector se añaden al cell state. $$I_t = \sigma(X_tW_{xi}+H_{t-1}W_{hi}+b_i)$$
-- **Estado de la celda candidato** ($\tilde{C}_t$): una $\tanh$ genera un vector candidato con las posibles actualizaciones para el cell state. $$\tilde{C}_t=\tanh(X_tW_{xc}+H_{t-1}W_{hc}+b_c)$$
-**Actualización del cell state** ($C_t$): mediante multiplicación elemento a elemento $\odot$: $$C_t=F_t\odot C_{t-1}+I_t\odot \tilde{C}_t$$
-**Output gate** ($O_t$) **y hidden state** ($H_t$): determina el $H_t$ para el time step actual, filtrando cell state actualizado antes de la salida.
-- **Filtrado del cell state** ($O_t$): una sigmoide decide que partes del cell state contribuirán al hidden state. $$O_t=\sigma(X_tW_{xo}+H_{t-1}W_{ho}+b_o)$$
-- **Cálculo del hidden state** ($H_t$): se pasa el cell state por una $\tanh$ y se multiplica elemento a elemento por $O_t$: $$H_t=O_t \odot \tanh(C_t)$$
+## Arquitectura de la LSTM: Estados y Compuertas
+La información fluye por **dos estados**:
+* **Cell State ($C_t$)**: representa la **memoria a largo plazo**. Se actualiza mediante operaciones elemento a elemento, permitiendo conservar información durante muchos pasos.
+* **Hidden State ($h_t$)**: representa la **memoria a corto plazo**; contiene información filtrada de la secuencia hasta el instante actual y se usa para generar la salida y actualizar la red.
 
----
+Cada unidad utiliza **tres compuertas** (activación sigmoide, valores entre 0 y 1) y un **estado candidato** (activación $\tanh$):
+1. **Forget Gate ($f_t$)**: decide qué información del *cell state* anterior ($C_{t-1}$) se conserva o se descarta.
+	- Valores próximos a **0** reducen/olvidan esa componente de $C_{t-1}$ (sin bloquear la entrada de nueva información); valores próximos a **1** la conservan.
+2. **Input Gate ($i_t$) + Candidate Cell State ($\tilde{C}_t$)**: deciden qué nueva información se incorpora a la memoria. La sigmoide ($i_t$) selecciona qué partes del vector candidato ($\tilde{C}_t$, generado con $\tanh$) se añaden al *cell state*.
+	- *Actualización conjunta*: $C_t$ combina lo que deja pasar la *forget gate* de $C_{t-1}$ y lo que añade la *input gate*.
+3. **Output Gate ($o_t$)**: filtra el *cell state* actualizado (pasado por $\tanh$) para controlar qué componentes contribuyen al **estado oculto actual ($h_t$)**.
 
-Una celda LSTM aprende 8 matrices de pesos (4 para $X_t$ y 4 para $H_{t-1}$) y 4 vectores de sesgo. Sea $i$ la dimensión de entrada y $h$ el número de hidden units: $$\text{total\_parameters}=4h(h+i+1)$$El entrenamiento se hace con BPTT. Evita el desvanecimiento del gradiente, pero no garantiza que no exista. Proporciona una forma más sencilla de aprender dependencias a larga distancia.
+## Entrenamiento y *Vanishing Gradient*
+* **Entrenamiento**: se despliega en el tiempo y se entrena con **BPTT**, acumulando los gradientes de cada compuerta a lo largo de la secuencia y actualizando pesos con optimizadores como Adam o RMSprop.
+* **Cómo mitiga el *vanishing gradient***: el *cell state* atraviesa la celda en línea recta con interacciones aditivas y multiplicativas elemento a elemento, evitando transformaciones repetidas con matrices de pesos en cada paso.
+* **Matiz clave**: la LSTM **no garantiza** la ausencia total de *vanishing* o *exploding gradient*, pero facilita mucho el aprendizaje de dependencias a larga distancia.
 
-- **Multi-stack LSTM (Deep LSTMs)**: varias capas LSTM apiladas verticalmente donde la salida de una capa alimenta a la siguiente.
-- **Bidirectional LSTMs**: combinan una forward layer y una backward layer para tareas donde es crucial acceder tanto al contexto pasado como al futuro.
+## Variantes de LSTM
+* **Deep / Multi-stack LSTM**: apila varias capas LSTM de forma que la salida de una alimenta a la siguiente.
+* **Bidirectional LSTM**: combina una capa *forward* (contexto pasado) y otra *backward* (contexto futuro) para tareas que requieren ambos contextos simultáneamente.
 
----
+## GRU (*Gated Recurrent Unit*) y comparación con LSTM
+* **Simplificación**: fusiona el *cell state* y el *hidden state* en un **único estado oculto ($h_t$)** y usa **dos compuertas** en lugar de tres (más un estado candidato $\tilde{h}_t$):
+	- **Update Gate ($z_t$)**: controla cuánta memoria anterior se conserva frente a cuánta información nueva se incorpora (valores altos favorecen información nueva; valores bajos preservan la memoria previa).
+	- **Reset Gate ($r_t$)**: filtra cuánto del estado oculto anterior ($h_{t-1}$) se tiene en cuenta al calcular el nuevo estado candidato.
 
-GRU (Gated Recurrent Unit): simplificación de la LSTM que fusiona el cell state y el hidden state en un único hidden state ($h_t$). Usa dos puertas en vez de tres y un estado oculto candidato de hidden state ($\tilde{h}_t$):
-- **Update Gate** ($z_t$): cuánta información pasada se debe guardar frente a cuál reemplazar. Actúa como coeficientes de interpolación entre $h_{t-1}$ y $\tilde{h}_t$: valores grandes de $z_t$ favorecen incorporar nueva información, valores pequeños favorecen preservar la memoria existente. $$z_t=\sigma(W_{XZ}x_t+W_{HZ}h_{t-1}+b_z)$$
-- **Reset Gate** ($r_t$): cuánta información del estado anterior debe olvidarse o considerarse al calcular la nueva memoria. $r_t \odot h_{t-1}$ actúa como puerta sobre el estado oculto anterior antes de contribuir al estado candidato. $$r_t = \sigma(W_{XR} x_t + W_{HR} h_{t-1} + b_R)$$
-- **Candidate Hidden State** ($\tilde{h}_t$): $$\tilde{h}_t = \tanh(W_{XH} x_t + W_{HH}(r_t \odot h_{t-1}) + b_H)$$
-- **Hidden State** ($h_t$): $$h_t = (1 - z_t) \odot h_{t-1} + z_t \odot \tilde{h}_t$$
-Tiene 3 matrices de entrada + 3 recurrentes (25% menos de parámetros).
-
-![[Pasted image 20261208204108.png]]
-
-Elegir LSTM cuando las dependencias sean largas y haya muchos datos y recursos. GRU es más ligero y rápido, se usa con datasets pequeños y recursos limitados.
+| Característica | LSTM | GRU |
+| :--- | :--- | :--- |
+| **Estados** | Dos ($C_t$ y $h_t$) | Uno ($h_t$) |
+| **Compuertas** | Tres (*forget, input, output*) | Dos (*update, reset*) |
+| **Parámetros y coste** | Más parámetros, entrena más lento y usa más memoria | **Menos parámetros** (2 compuertas y 1 estado), más rápida y ligera |
+| **Cuándo elegirla** | Datasets grandes, secuencias muy largas o cuando el control fino de memoria es crítico | Datasets más pequeños, recursos limitados o como primera opción práctica (rendimiento similar a menor coste) |
