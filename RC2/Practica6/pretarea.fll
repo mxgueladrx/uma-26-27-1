@@ -1,0 +1,49 @@
+Engine: Pretarea
+InputVariable: Capacidad_pago
+  enabled: true
+  range: 0.000 12.000
+  term: baja Discrete 0.000 1.000 2.000 1.000 3.000 0.500 5.000 0.000
+  term: media Discrete 3.000 0.000 6.000 1.000 10.000 0.000
+  term: alta Discrete 7.000 0.000 8.000 0.500 9.000 0.500 10.000 1.000 12.000 1.000
+InputVariable: Antiguedad
+  enabled: true
+  range: 0.000 100.000
+  term: baja Discrete 0.000 1.000 20.000 1.000 30.000 0.500 50.000 0.000
+  term: alta Discrete 40.000 0.000 60.000 0.500 70.000 0.500 90.000 1.000 100.000 1.000
+InputVariable: Salida_calificacion_crediticia
+  enabled: true
+  range: 0.000 100.000
+  term: significativo Discrete 0.000 1.000 20.000 1.000 40.000 0.000
+  term: aceptable Discrete 30.000 0.000 40.000 0.500 50.000 1.000 60.000 0.500 80.000 0.000
+  term: normal Discrete 70.000 0.000 90.000 1.000 100.000 1.000
+OutputVariable: Calificacion_crediticia
+  enabled: true
+  range: 0.000 100.000
+  accumulation: Maximum
+  defuzzifier: MeanOfMaximum 200
+  default: nan
+  lock-valid: false
+  lock-range: false
+  term: significativo Discrete 0.000 1.000 20.000 1.000 40.000 0.000
+  term: aceptable Discrete 30.000 0.000 40.000 0.500 50.000 1.000 60.000 0.500 80.000 0.000
+  term: normal Discrete 70.000 0.000 90.000 1.000 100.000 1.000
+OutputVariable: Cupo_credito
+  enabled: true
+  range: 0.000 25.000
+  accumulation: Maximum
+  defuzzifier: MeanOfMaximum 200
+  default: nan
+  lock-valid: false
+  lock-range: false
+  term: bajo Discrete 0.000 1.000 5.000 1.000 10.000 0.500 15.000 0.000
+  term: alto Discrete 10.000 0.000 15.000 1.000 25.000 1.000
+RuleBlock: 
+  enabled: true
+  conjunction: Minimum
+  disjunction: Maximum
+  activation: Minimum
+  rule: if Capacidad_pago is baja and Antiguedad is baja then Calificacion_crediticia is significativo
+  rule: if Capacidad_pago is very alta then Calificacion_crediticia is normal
+  rule: if Capacidad_pago is media and Antiguedad is not baja then Calificacion_crediticia is aceptable
+  rule: if Salida_calificacion_crediticia is aceptable then Cupo_credito is bajo
+  rule: if Salida_calificacion_crediticia is normal and Antiguedad is somewhat alta then Cupo_credito is alto

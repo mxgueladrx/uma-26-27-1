@@ -1,0 +1,26 @@
+Engine: Galletas
+InputVariable: Indice_cromatico
+  enabled: true
+  range: 0.000 10.000
+  term: poco_cruda Discrete 4.000 1.000 6.000 0.500 7.000 0.000
+  term: medio_hecha Discrete 3.000 0.000 5.000 1.000 6.000 1.000 8.000 0.000
+  term: doraditas Discrete 5.000 0.000 7.000 1.000
+OutputVariable: Temperatura_horno
+  enabled: true
+  range: 150.000 250.000
+  accumulation: Maximum
+  defuzzifier: SmallestOfMaximum 200
+  default: nan
+  lock-valid: false
+  lock-range: false
+  term: baja Discrete 150.000 0.000 160.000 1.000 180.000 1.000 190.000 0.000
+  term: media Discrete 170.000 0.000 190.000 1.000 210.000 1.000 230.000 0.000
+  term: alta Discrete 210.000 0.000 220.000 1.000 240.000 1.000 250.000 0.000
+RuleBlock: 
+  enabled: true
+  conjunction: Minimum
+  disjunction: Maximum
+  activation: Minimum
+  rule: if Indice_cromatico is poco_cruda then Temperatura_horno is alta
+  rule: if Indice_cromatico is medio_hecha then Temperatura_horno is media
+  rule: if Indice_cromatico is doraditas then Temperatura_horno is baja
