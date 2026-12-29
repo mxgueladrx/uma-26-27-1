@@ -28,7 +28,7 @@ Un lenguaje $L$ es NL-completo si:
 
 **Teorema de cierre**: $A \le_{\log} B \land B\in L$, entonces $A \in L$.
 
-Se sustituye espacio por tiempo. En lugar de guardar la cadena $f(w)$, $M_A$ integra los estados y transiciones de $M_f$ y $M_B$ en su control finito ($O(1)$) y recalcula el símbolo $f(w)_i$ cada vez que $M_B$ lo necesita. Su cinta de trabajo ($O(log n)$ total) usa 5 pistas:
+Se sustituye espacio por tiempo. En lugar de guardar la cadena $f(w)$, $M_A$ integra los estados y transiciones de $M_f$ y $M_B$ en su control finito ($O(1)$) y recalcula el símbolo $f(w)_i$ cada vez que $M_B$ lo necesita. Su cinta de trabajo ($O(\log n)$ total) usa 5 pistas:
 - Memoria de trabajo de $M_f$: $O(\log n)$ celdas.
 - Memoria de trabajo de $M_B$: $O(\log|f(w)|)=O(\log n)$ celdas.
 - Puntero $i$ (posición de la cabeza de $M_B$ sobre $f(w)$): $O(\log n)$ celdas.
